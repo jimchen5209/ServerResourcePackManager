@@ -20,7 +20,6 @@ package me.jimchen5209.serverResourcePackManager.util
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
@@ -30,6 +29,9 @@ import java.util.*
 
 class ResourcePack private constructor(url: String) {
     companion object {
+        private const val CONNECT_TIMEOUT_MS = 10_000
+        private const val READ_TIMEOUT_MS = 30_000
+
         suspend fun new(url: String): ResourcePack = withContext(Dispatchers.IO) { ResourcePack(url) }
     }
 
@@ -43,28 +45,21 @@ class ResourcePack private constructor(url: String) {
         this.uuid = packUuid
     }
 
-    @Throws(FileNotFoundException::class)
     private fun computeHashAndUuid(uri: URI): Pair<String, UUID> {
-        try {
-            val sha1 = MessageDigest.getInstance("SHA-1")
-            val md5 = MessageDigest.getInstance("MD5")
-            openStream(uri).use { input ->
-                val buf = ByteArray(8192)
-                while (true) {
-                    val read = input.read(buf)
-                    if (read <= 0) {
-                        break
-                    }
-                    sha1.update(buf, 0, read)
-                    md5.update(buf, 0, read)
+        val sha1 = MessageDigest.getInstance("SHA-1")
+        val md5 = MessageDigest.getInstance("MD5")
+        openStream(uri).use { input ->
+            val buf = ByteArray(8192)
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) {
+                    break
                 }
+                sha1.update(buf, 0, read)
+                md5.update(buf, 0, read)
             }
-            return HexFormat.of().formatHex(sha1.digest()) to uuidFromMd5(md5.digest())
-        } catch (e: IOException) {
-            val ex = FileNotFoundException(e.toString())
-            ex.initCause(e)
-            throw ex
         }
+        return HexFormat.of().formatHex(sha1.digest()) to uuidFromMd5(md5.digest())
     }
 
     private fun uuidFromMd5(md5Bytes: ByteArray): UUID {
@@ -77,6 +72,9 @@ class ResourcePack private constructor(url: String) {
 
     @Throws(IOException::class)
     private fun openStream(uri: URI): InputStream {
-        return uri.toURL().openStream()
+        return uri.toURL().openConnection().apply {
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+        }.getInputStream()
     }
 }
