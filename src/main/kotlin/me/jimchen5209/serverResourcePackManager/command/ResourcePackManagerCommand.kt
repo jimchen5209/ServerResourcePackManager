@@ -21,6 +21,7 @@ package me.jimchen5209.serverResourcePackManager.command
 import com.mojang.brigadier.CommandDispatcher
 import kotlinx.coroutines.launch
 import me.jimchen5209.serverResourcePackManager.ServerResourcePackManager.Companion.main
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.GameProfileArgument
@@ -31,7 +32,7 @@ class ResourcePackManagerCommand : Command {
     override fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(
             Commands.literal("resourcePackManager")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("reload").executes { context -> reloadConfig(context.source) })
                 .then(
                     Commands.literal("send").then(
