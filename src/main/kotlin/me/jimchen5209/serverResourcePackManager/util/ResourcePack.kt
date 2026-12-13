@@ -52,7 +52,7 @@ class ResourcePack private constructor(url: String) {
             val buf = ByteArray(8192)
             while (true) {
                 val read = input.read(buf)
-                if (read <= 0) {
+                if (read < 0) {
                     break
                 }
                 sha1.update(buf, 0, read)
