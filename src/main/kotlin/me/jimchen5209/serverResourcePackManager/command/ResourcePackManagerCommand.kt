@@ -37,13 +37,16 @@ class ResourcePackManagerCommand : Command {
                 .then(
                     Commands.literal("send").then(
                         Commands.argument("player", GameProfileArgument.gameProfile()).executes { context ->
-                            val targetPlayer = GameProfileArgument.getGameProfiles(context, "player").first()
-                            val player = main?.server?.playerList?.getPlayer(targetPlayer.id)
+                            val targets = GameProfileArgument.getGameProfiles(context, "player")
+                            val playerList = main?.server?.playerList
                                 ?: return@executes com.mojang.brigadier.Command.SINGLE_SUCCESS
-                            context.source.sendSuccess({
-                                Component.literal("Sending resourcePack to ").append(player.name)
-                            }, true)
-                            sendPack(player)
+                            targets.forEach { targetPlayer ->
+                                val player = playerList.getPlayer(targetPlayer.id) ?: return@forEach
+                                context.source.sendSuccess({
+                                    Component.literal("Sending resourcePack to ").append(player.name)
+                                }, true)
+                                sendPack(player)
+                            }
                             return@executes com.mojang.brigadier.Command.SINGLE_SUCCESS
                         }).executes { context ->
                         val player = context.source.player
