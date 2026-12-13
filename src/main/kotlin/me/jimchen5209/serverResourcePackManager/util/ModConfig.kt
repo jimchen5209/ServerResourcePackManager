@@ -24,7 +24,7 @@ import com.google.gson.JsonParseException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.io.IOException
+import java.io.IOException
 import me.jimchen5209.serverResourcePackManager.ServerResourcePackManager.Companion.main
 import net.fabricmc.loader.api.FabricLoader
 import kotlin.io.path.exists
