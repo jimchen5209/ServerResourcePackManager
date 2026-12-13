@@ -18,13 +18,14 @@
 
 package me.jimchen5209.serverResourcePackManager.util
 
-import com.google.common.hash.Hashing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
+import java.nio.ByteBuffer
+import java.security.MessageDigest
 import java.util.*
 
 class ResourcePack private constructor(url: String) {
@@ -32,39 +33,46 @@ class ResourcePack private constructor(url: String) {
         suspend fun new(url: String): ResourcePack = withContext(Dispatchers.IO) { ResourcePack(url) }
     }
 
-    var uuid: UUID
-        private set
-    var uri = URI(url)
-        private set
-    var hash = ""
-        private set
+    val uri: URI = URI(url)
+    val hash: String
+    val uuid: UUID
 
     init {
-        this.hash = getHashFromUri(uri)
-        this.uuid = UUID.nameUUIDFromBytes(uri.toURL().readBytes())
+        val (sha1, packUuid) = computeHashAndUuid(uri)
+        this.hash = sha1
+        this.uuid = packUuid
     }
 
     @Throws(FileNotFoundException::class)
-    @Suppress("UnstableApiUsage", "DEPRECATION")
-    private fun getHashFromUri(uri: URI): String {
+    private fun computeHashAndUuid(uri: URI): Pair<String, UUID> {
         try {
-            val hasher = Hashing.sha1().newHasher()
+            val sha1 = MessageDigest.getInstance("SHA-1")
+            val md5 = MessageDigest.getInstance("MD5")
             openStream(uri).use { input ->
-                val buf = ByteArray(256)
+                val buf = ByteArray(8192)
                 while (true) {
                     val read = input.read(buf)
                     if (read <= 0) {
                         break
                     }
-                    hasher.putBytes(buf, 0, read)
+                    sha1.update(buf, 0, read)
+                    md5.update(buf, 0, read)
                 }
             }
-            return hasher.hash().toString()
+            return HexFormat.of().formatHex(sha1.digest()) to uuidFromMd5(md5.digest())
         } catch (e: IOException) {
             val ex = FileNotFoundException(e.toString())
             ex.initCause(e)
             throw ex
         }
+    }
+
+    private fun uuidFromMd5(md5Bytes: ByteArray): UUID {
+        // Match UUID.nameUUIDFromBytes (RFC 4122 v3) without buffering the full file in RAM.
+        md5Bytes[6] = (md5Bytes[6].toInt() and 0x0f or 0x30).toByte()
+        md5Bytes[8] = (md5Bytes[8].toInt() and 0x3f or 0x80).toByte()
+        val buf = ByteBuffer.wrap(md5Bytes)
+        return UUID(buf.long, buf.long)
     }
 
     @Throws(IOException::class)
