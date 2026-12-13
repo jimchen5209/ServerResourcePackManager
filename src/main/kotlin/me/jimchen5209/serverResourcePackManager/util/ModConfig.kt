@@ -25,9 +25,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import java.io.IOException
 import me.jimchen5209.serverResourcePackManager.ServerResourcePackManager.Companion.main
 import net.fabricmc.loader.api.FabricLoader
+import java.io.IOException
 import kotlin.io.path.exists
 import kotlin.io.path.reader
 import kotlin.io.path.writer
@@ -49,10 +49,16 @@ class ModConfig {
                     gson.fromJson(reader, ResourcePackConfig::class.java)
                 } ?: createDefaultConfig()
             } catch (e: JsonParseException) {
-                main?.logger?.error("Failed to parse config file, using default config. If you want to start over, remove the corrupted file.", e)
+                main?.logger?.error(
+                    "Failed to parse config file, using default config. If you want to start over, remove the corrupted file.",
+                    e
+                )
                 createDefaultConfig()
             } catch (e: IOException) {
-                main?.logger?.error("Failed to read config file, using default config. If you want to start over, remove the corrupted file.", e)
+                main?.logger?.error(
+                    "Failed to read config file, using default config. If you want to start over, remove the corrupted file.",
+                    e
+                )
                 createDefaultConfig()
             }
         } else {
