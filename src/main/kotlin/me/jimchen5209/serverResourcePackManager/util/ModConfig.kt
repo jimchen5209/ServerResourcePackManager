@@ -21,12 +21,13 @@ package me.jimchen5209.serverResourcePackManager.util
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonParseException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.io.IOException
 import me.jimchen5209.serverResourcePackManager.ServerResourcePackManager.Companion.main
 import net.fabricmc.loader.api.FabricLoader
+import java.io.IOException
 import kotlin.io.path.exists
 import kotlin.io.path.reader
 import kotlin.io.path.writer
@@ -46,12 +47,18 @@ class ModConfig {
             try {
                 configPath.reader().use { reader ->
                     gson.fromJson(reader, ResourcePackConfig::class.java)
-                }
+                } ?: createDefaultConfig()
             } catch (e: JsonParseException) {
-                main?.logger?.error("Failed to parse config file, using default config. If you want to start over, remove the corrupted file.", e)
+                main?.logger?.error(
+                    "Failed to parse config file, using default config. If you want to start over, remove the corrupted file.",
+                    e
+                )
                 createDefaultConfig()
             } catch (e: IOException) {
-                main?.logger?.error("Failed to read config file, using default config. If you want to start over, remove the corrupted file.", e)
+                main?.logger?.error(
+                    "Failed to read config file, using default config. If you want to start over, remove the corrupted file.",
+                    e
+                )
                 createDefaultConfig()
             }
         } else {
@@ -65,7 +72,9 @@ class ModConfig {
                 async {
                     try {
                         url to ResourcePack.new(url)
-                    } catch (e: IOException) {
+                    } catch (e: Exception) {
+                        // Catch non-IO errors (e.g. invalid URI/URL) so one bad entry doesn't cancel the reload; preserve cancellation.
+                        if (e is CancellationException) throw e
                         main?.logger?.error("Failed to process resource pack: $url", e)
                         null
                     }

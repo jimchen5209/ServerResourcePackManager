@@ -21,6 +21,7 @@ package me.jimchen5209.serverResourcePackManager.command
 import com.mojang.brigadier.CommandDispatcher
 import kotlinx.coroutines.launch
 import me.jimchen5209.serverResourcePackManager.ServerResourcePackManager.Companion.main
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.GameProfileArgument
@@ -31,19 +32,27 @@ class ResourcePackManagerCommand : Command {
     override fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(
             Commands.literal("resourcePackManager")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("reload").executes { context -> reloadConfig(context.source) })
                 .then(
                     Commands.literal("send").then(
                         Commands.argument("player", GameProfileArgument.gameProfile()).executes { context ->
-                            val targetPlayer = GameProfileArgument.getGameProfiles(context, "player").first()
-                            val player = main?.server?.playerList?.getPlayer(targetPlayer.id)
-                                ?: return@executes com.mojang.brigadier.Command.SINGLE_SUCCESS
-                            context.source.sendSuccess({
-                                Component.literal("Sending resourcePack to ").append(player.name)
-                            }, true)
-                            sendPack(player)
-                            return@executes com.mojang.brigadier.Command.SINGLE_SUCCESS
+                            val targets = GameProfileArgument.getGameProfiles(context, "player")
+                            val playerList = main?.server?.playerList
+                                ?: return@executes 0
+                            var sentCount = 0
+                            targets.forEach { targetPlayer ->
+                                val player = playerList.getPlayer(targetPlayer.id) ?: return@forEach
+                                context.source.sendSuccess({
+                                    Component.literal("Sending resourcePack to ").append(player.name)
+                                }, true)
+                                sendPack(player)
+                                sentCount++
+                            }
+                            if (sentCount == 0) {
+                                context.source.sendFailure(Component.literal("No online players found."))
+                            }
+                            return@executes sentCount
                         }).executes { context ->
                         val player = context.source.player
                         if (player == null) {
