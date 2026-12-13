@@ -86,4 +86,3 @@ tasks.jar {
         rename { "${it}_${project.base.archivesName}" }
     }
 }
-

@@ -40,7 +40,7 @@ class ResourcePack private constructor(url: String) {
     val uuid: UUID
 
     init {
-        val (sha1, packUuid) = computeHashAndUuid(uri)
+        val [sha1, packUuid] = computeHashAndUuid(uri)
         this.hash = sha1
         this.uuid = packUuid
     }
