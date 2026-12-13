@@ -73,6 +73,7 @@ class ModConfig {
                     try {
                         url to ResourcePack.new(url)
                     } catch (e: Exception) {
+                        // Catch non-IO errors (e.g. invalid URI/URL) so one bad entry doesn't cancel the reload; preserve cancellation.
                         if (e is CancellationException) throw e
                         main?.logger?.error("Failed to process resource pack: $url", e)
                         null
