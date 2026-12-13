@@ -39,15 +39,20 @@ class ResourcePackManagerCommand : Command {
                         Commands.argument("player", GameProfileArgument.gameProfile()).executes { context ->
                             val targets = GameProfileArgument.getGameProfiles(context, "player")
                             val playerList = main?.server?.playerList
-                                ?: return@executes com.mojang.brigadier.Command.SINGLE_SUCCESS
+                                ?: return@executes 0
+                            var sentCount = 0
                             targets.forEach { targetPlayer ->
                                 val player = playerList.getPlayer(targetPlayer.id) ?: return@forEach
                                 context.source.sendSuccess({
                                     Component.literal("Sending resourcePack to ").append(player.name)
                                 }, true)
                                 sendPack(player)
+                                sentCount++
                             }
-                            return@executes com.mojang.brigadier.Command.SINGLE_SUCCESS
+                            if (sentCount == 0) {
+                                context.source.sendFailure(Component.literal("No online players found."))
+                            }
+                            return@executes sentCount
                         }).executes { context ->
                         val player = context.source.player
                         if (player == null) {
