@@ -21,6 +21,7 @@ package me.jimchen5209.serverResourcePackManager.util
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonParseException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -46,7 +47,7 @@ class ModConfig {
             try {
                 configPath.reader().use { reader ->
                     gson.fromJson(reader, ResourcePackConfig::class.java)
-                }
+                } ?: createDefaultConfig()
             } catch (e: JsonParseException) {
                 main?.logger?.error("Failed to parse config file, using default config. If you want to start over, remove the corrupted file.", e)
                 createDefaultConfig()
@@ -65,7 +66,8 @@ class ModConfig {
                 async {
                     try {
                         url to ResourcePack.new(url)
-                    } catch (e: IOException) {
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         main?.logger?.error("Failed to process resource pack: $url", e)
                         null
                     }
