@@ -2,8 +2,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    kotlin("jvm") version "2.4.21"
-    id("net.fabricmc.fabric-loom") version "1.18-SNAPSHOT"
+    kotlin("jvm") version "2.5.0"
+    id("net.fabricmc.fabric-loom") version "1.19-SNAPSHOT"
 }
 
 version = project.property("mod_version") as String
@@ -86,4 +86,3 @@ tasks.jar {
         rename { "${it}_${project.base.archivesName}" }
     }
 }
-
